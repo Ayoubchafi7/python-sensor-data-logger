@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+sensor_data.csv
+.pytest_cache/
