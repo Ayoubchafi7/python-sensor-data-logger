@@ -29,11 +29,29 @@ def collect(count: int, seed: int | None = None) -> list[Reading]:
             warning="HIGH_TEMP" if temp > HIGH_TEMP_C else ""))
     return readings
 
+def detect_anomalies(readings: list[Reading], z_threshold: float = 2.0) -> list[Reading]:
+    """Flag readings whose temperature is a statistical outlier (z-score)."""
+    temps = [r.temperature_c for r in readings]
+    if len(temps) < 3:
+        return []
+    mean = statistics.mean(temps)
+    stdev = statistics.pstdev(temps)
+    if stdev == 0:
+        return []
+    anomalies = []
+    for reading in readings:
+        z_score = abs(reading.temperature_c - mean) / stdev
+        if z_score > z_threshold:
+            reading.warning = "ANOMALY"
+            anomalies.append(reading)
+    return anomalies
+
 def summarise(readings: list[Reading]) -> dict:
     temps = [r.temperature_c for r in readings]
     return {"count": len(readings), "min_c": min(temps), "max_c": max(temps),
             "mean_c": round(statistics.mean(temps), 1),
-            "warnings": sum(1 for r in readings if r.warning)}
+            "warnings": sum(1 for r in readings if r.warning == "HIGH_TEMP"),
+            "anomalies": sum(1 for r in readings if r.warning == "ANOMALY")}
 
 def write_csv(readings: list[Reading], path: Path) -> None:
     with path.open("w", newline="", encoding="utf-8") as f:
@@ -48,10 +66,11 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
     readings = collect(args.count, args.seed)
+    detect_anomalies(readings)
     write_csv(readings, args.output)
     s = summarise(readings)
     print(f"Readings: {s['count']}  Min: {s['min_c']}°C  Max: {s['max_c']}°C  "
-          f"Mean: {s['mean_c']}°C  Warnings: {s['warnings']}")
+          f"Mean: {s['mean_c']}°C  Warnings: {s['warnings']}  Anomalies: {s['anomalies']}")
     print(f"Saved to {args.output}")
 
 if __name__ == "__main__":

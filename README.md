@@ -20,3 +20,8 @@ Python, data processing, CSV, statistics, CLI design, testing
 
 ## Author
 Ayoub Chafi — Applied Artificial Intelligence, specialisation Embedded Systems
+
+## Anomaly detection
+
+Readings are checked with a z-score method: temperatures far from the mean
+are flagged as `ANOMALY` in the CSV output.
