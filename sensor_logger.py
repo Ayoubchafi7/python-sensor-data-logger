@@ -18,6 +18,8 @@ def read_sensor(rng: random.Random) -> tuple[float, float]:
     return round(rng.uniform(18, 32), 1), round(rng.uniform(30, 75), 1)
 
 def collect(count: int, seed: int | None = None) -> list[Reading]:
+    if count <= 0:
+        raise ValueError('count must be positive')
     rng = random.Random(seed)
     start = datetime.now().replace(second=0, microsecond=0)
     readings = []
@@ -31,6 +33,8 @@ def collect(count: int, seed: int | None = None) -> list[Reading]:
 
 def detect_anomalies(readings: list[Reading], z_threshold: float = 2.0) -> list[Reading]:
     """Flag readings whose temperature is a statistical outlier (z-score)."""
+    if z_threshold <= 0:
+        raise ValueError('z_threshold must be positive')
     temps = [r.temperature_c for r in readings]
     if len(temps) < 3:
         return []
@@ -42,18 +46,23 @@ def detect_anomalies(readings: list[Reading], z_threshold: float = 2.0) -> list[
     for reading in readings:
         z_score = abs(reading.temperature_c - mean) / stdev
         if z_score > z_threshold:
-            reading.warning = "ANOMALY"
+            reading.warning = "HIGH_TEMP+ANOMALY" if reading.warning == "HIGH_TEMP" else "ANOMALY"
             anomalies.append(reading)
     return anomalies
 
 def summarise(readings: list[Reading]) -> dict:
+    if not readings:
+        raise ValueError("readings must not be empty")
     temps = [r.temperature_c for r in readings]
     return {"count": len(readings), "min_c": min(temps), "max_c": max(temps),
             "mean_c": round(statistics.mean(temps), 1),
-            "warnings": sum(1 for r in readings if r.warning == "HIGH_TEMP"),
-            "anomalies": sum(1 for r in readings if r.warning == "ANOMALY")}
+            "warnings": sum(1 for r in readings if "HIGH_TEMP" in r.warning),
+            "anomalies": sum(1 for r in readings if "ANOMALY" in r.warning)}
 
 def write_csv(readings: list[Reading], path: Path) -> None:
+    if not readings:
+        raise ValueError("readings must not be empty")
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=list(asdict(readings[0]).keys()))
         writer.writeheader()
@@ -65,6 +74,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("sensor_data.csv"))
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
+    if args.count <= 0:
+        parser.error("--count must be positive")
     readings = collect(args.count, args.seed)
     detect_anomalies(readings)
     write_csv(readings, args.output)
