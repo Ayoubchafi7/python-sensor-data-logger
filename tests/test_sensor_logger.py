@@ -27,3 +27,14 @@ def test_write_csv_creates_parent(tmp_path):
     out = tmp_path / "sub" / "data.csv"
     write_csv([Reading("t", 20.0, 40)], out)
     assert "temperature_c" in out.read_text()
+
+def test_collect_negative_and_empty_csv():
+    with pytest.raises(ValueError):
+        collect(-3)
+    with pytest.raises(ValueError):
+        write_csv([], __import__("pathlib").Path("x.csv"))
+
+def test_high_temp_kept_with_anomaly():
+    rows = [Reading("t", 20.0, 40) for _ in range(20)] + [Reading("t", 40.0, 40, "HIGH_TEMP")]
+    anomalies = detect_anomalies(rows)
+    assert anomalies[0].warning == "HIGH_TEMP+ANOMALY"
