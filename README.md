@@ -25,3 +25,16 @@ Ayoub Chafi — Applied Artificial Intelligence, specialisation Embedded Systems
 
 Readings are checked with a z-score method: temperatures far from the mean
 are flagged as `ANOMALY` in the CSV output.
+
+## Architecture
+
+```text
+collect() -> detect_anomalies() -> summarise() / write_csv()
+```
+
+## Run tests
+
+```bash
+pip install pytest
+PYTHONPATH=. pytest -q
+```
