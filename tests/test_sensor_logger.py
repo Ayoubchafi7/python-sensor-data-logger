@@ -1,5 +1,7 @@
+import json
 import pytest
-from sensor_logger import collect, summarise, detect_anomalies, write_csv, Reading
+from sensor_logger import (collect, summarise, detect_anomalies, write_csv,
+                           Reading, load_config, merge_settings, plot_chart)
 
 def test_collect_count_and_seed():
     assert len(collect(10, seed=42)) == 10
@@ -38,3 +40,32 @@ def test_high_temp_kept_with_anomaly():
     rows = [Reading("t", 20.0, 40) for _ in range(20)] + [Reading("t", 40.0, 40, "HIGH_TEMP")]
     anomalies = detect_anomalies(rows)
     assert anomalies[0].warning == "HIGH_TEMP+ANOMALY"
+
+def test_load_config_and_cli_override(tmp_path):
+    cfg = tmp_path / "config.json"
+    cfg.write_text(json.dumps({"count": 10, "seed": 7, "output": "a.csv"}))
+    settings = merge_settings(load_config(cfg), {"count": 5, "seed": None})
+    assert settings["count"] == 5  # command line wins
+    assert settings["seed"] == 7   # config value kept
+    assert settings["output"] == "a.csv"
+    assert settings["high_temp_c"] == 28.0  # default kept
+
+def test_config_unknown_key_and_bad_count(tmp_path):
+    cfg = tmp_path / "config.json"
+    cfg.write_text(json.dumps({"counts": 10}))
+    with pytest.raises(ValueError):
+        load_config(cfg)
+    with pytest.raises(ValueError):
+        merge_settings({"count": 0}, {})
+
+def test_collect_custom_threshold():
+    rows = collect(60, seed=42, high_temp_c=100.0)
+    assert all(r.warning == "" for r in rows)
+
+def test_plot_chart_creates_png(tmp_path):
+    out = tmp_path / "chart.png"
+    plot_chart(collect(60, seed=42), out)
+    assert out.stat().st_size > 1000
+    assert out.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    with pytest.raises(ValueError):
+        plot_chart([], out)
