@@ -13,11 +13,13 @@ the data pipeline of an IoT sensor node in pure software, without hardware.
   are flagged as `ANOMALY`
 - Prints summary statistics: minimum, maximum, mean and warning count
 - Command-line interface with type hints, dataclasses and unit tests
+- Plots temperature and humidity as a chart, with warnings marked
+- Settings from a JSON config file; command-line options override it
 
 ## Architecture
 
 ```text
-collect() -> detect_anomalies() -> summarise() / write_csv()
+collect() -> detect_anomalies() -> summarise() / write_csv() / plot_chart()
 ```
 
 Each step is a separate, testable function: data collection, analysis and
@@ -27,7 +29,14 @@ output do not mix.
 
 ```bash
 python3 sensor_logger.py --count 60 --output sensor_data.csv
+python3 sensor_logger.py --config config.example.json
+python3 sensor_logger.py --config config.example.json --count 10
 ```
+
+The config file (`config.example.json`) holds count, seed, output path,
+chart path, warning threshold and z-score threshold. Command-line
+options override config values, so the last command collects 10 readings
+with the other settings from the file.
 
 ## Example output
 
@@ -39,10 +48,18 @@ Saved to sensor_data.csv
 
 ![Example output](docs/images/example_output.png)
 
+## Chart
+
+Temperature (red) and humidity (blue) for 60 simulated readings
+(seed 42). The dashed line is the 28 °C warning threshold; orange
+crosses mark warnings. 19 of the 60 readings are above the threshold.
+
+![Sensor chart](docs/images/chart.png)
+
 ## Run tests
 
 ```bash
-pip install pytest
+pip install -r requirements.txt
 PYTHONPATH=. pytest -q
 ```
 
@@ -51,12 +68,14 @@ PYTHONPATH=. pytest -q
 - Why a fixed random seed matters for reproducible sensor simulations
 - How a simple z-score can flag faulty readings without a trained model
 - Keeping collection, analysis and export separate makes code testable
+- A config file with command-line overrides is how real IoT devices
+  separate settings from code
+- Two y-axes let temperature and humidity share one chart
 
 ## Next steps
 
-- Plot the readings as a chart in the README
-- Configuration file instead of command-line arguments only
 - Store readings in the SQL sensor database
+- Read real sensor values over a serial connection
 
 ## Author
 
