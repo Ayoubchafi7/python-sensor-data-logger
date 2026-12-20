@@ -1,8 +1,19 @@
 # Python Sensor Data Logger
 
-A small, well-structured Python project that simulates temperature and
-humidity sensor readings, stores them as CSV and analyses them. It models
-the data pipeline of an IoT sensor node in pure software, without hardware.
+Simulated temperature/humidity readings with CSV export, statistics,
+anomaly detection and a chart — an IoT data pipeline in pure software.
+
+**In 30 seconds:** problem — sensor data needs collecting, checking and
+summarising in repeatable steps. Result — 60 readings (seed 42):
+min 18.2 °C, max 32.0 °C, mean 25.2 °C, 19 warnings, 0 anomalies.
+Start — `python3 sensor_logger.py --count 60 --seed 42`.
+
+![Sensor chart](docs/images/chart.png)
+
+**Design decision:** a fixed random seed and separate
+collect / analyse / output functions. Every run is reproducible and
+each step is testable on its own; the trade-off is simulated data
+instead of a real sensor.
 
 ## What it does
 
@@ -53,8 +64,6 @@ Saved to sensor_data.csv
 Temperature (red) and humidity (blue) for 60 simulated readings
 (seed 42). The dashed line is the 28 °C warning threshold; orange
 crosses mark warnings. 19 of the 60 readings are above the threshold.
-
-![Sensor chart](docs/images/chart.png)
 
 ## Run tests
 
